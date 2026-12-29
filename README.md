@@ -16,14 +16,16 @@ Backend para una plataforma personal de control de gastos mensuales.
 
 ## Requisitos
 
-- Node.js 20+
-- npm o pnpm
+- Node.js 26.x (la versión verificada está en `.nvmrc`)
+- npm incluido con Node.js
 - MongoDB local o una instancia remota
 
 ## Instalación
 
 ```bash
-npm install
+nvm install
+nvm use
+npm ci
 cp .env.example .env
 ```
 
