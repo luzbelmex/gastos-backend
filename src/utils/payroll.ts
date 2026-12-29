@@ -1,6 +1,7 @@
 export type PayrollEntry = {
   cantidad?: unknown;
   fecha?: unknown;
+  pagado?: unknown;
 };
 
 export type PayrollRecord = {
@@ -40,9 +41,7 @@ function shiftCalendarDate(date: string, days: number): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-function endOfMonth(year: number, month: number): string {
-  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
-}
+const estimatedPayIntervalDays = 14;
 
 function normalizedAmount(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
@@ -97,24 +96,27 @@ export function calculatePayrollSummaries(
     const next = currentIndex >= 0 ? allPaychecks[currentIndex + 1] : undefined;
     const cycleEnd = next
       ? shiftCalendarDate(next.payday, -1)
-      : endOfMonth(current.year, current.month);
-    const totalDue = records.reduce((sum, record) => {
-      if (!Array.isArray(record.entries)) return sum;
-      return (
-        sum +
-        record.entries.reduce((entrySum, entry) => {
-          if (!entry || typeof entry !== 'object') return entrySum;
-          const { fecha, cantidad } = entry as PayrollEntry;
-          return isIsoCalendarDate(fecha) &&
-            typeof cantidad === 'number' &&
-            Number.isFinite(cantidad) &&
-            fecha >= paycheck.payday &&
-            fecha <= cycleEnd
-            ? entrySum + cantidad
-            : entrySum;
-        }, 0)
-      );
-    }, 0);
+      : shiftCalendarDate(paycheck.payday, estimatedPayIntervalDays - 1);
+    let totalDue = 0;
+    let totalExpenses = 0;
+    for (const record of records) {
+      if (!Array.isArray(record.entries)) continue;
+      for (const entry of record.entries) {
+        if (!entry || typeof entry !== 'object') continue;
+        const { fecha, cantidad, pagado } = entry as PayrollEntry;
+        if (
+          !isIsoCalendarDate(fecha) ||
+          typeof cantidad !== 'number' ||
+          !Number.isFinite(cantidad) ||
+          fecha < paycheck.payday ||
+          fecha > cycleEnd
+        ) {
+          continue;
+        }
+        totalExpenses += cantidad;
+        if (pagado !== true) totalDue += cantidad;
+      }
+    }
     return {
       id: paycheck.id,
       amount: paycheck.amount,
@@ -123,7 +125,7 @@ export function calculatePayrollSummaries(
       cycleEnd,
       hasNextPayday: Boolean(next),
       totalDue,
-      remaining: paycheck.amount - totalDue,
+      remaining: paycheck.amount - totalExpenses,
     };
   });
 }
