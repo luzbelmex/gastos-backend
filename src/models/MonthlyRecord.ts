@@ -5,6 +5,7 @@ const expenseSchema = new Schema(
     concepto: { type: String, required: true, trim: true, maxlength: 300 },
     cantidad: { type: Number, default: null },
     fecha: { type: String, required: true, trim: true },
+    pagado: { type: Boolean, default: false },
   },
   { _id: false },
 );

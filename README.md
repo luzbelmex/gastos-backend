@@ -27,8 +27,9 @@ La captura normal se realiza desde el frontend: crea meses vacíos, agrega movim
 
 - `GET /api/months` lista los meses del usuario.
 - `POST /api/months` crea un mes vacío con `{ year, month }`.
-- `GET /api/months/:year/:month` obtiene un mes (`month` es un slug español en minúsculas) e incluye un resumen de nómina calculado en tiempo de consulta.
+- `GET /api/months/:year/:month` obtiene un mes (`month` es un slug español en minúsculas) e incluye un resumen de nómina calculado en tiempo de consulta. Devuelve los movimientos en orden ascendente de fecha (las fechas antiguas no válidas quedan al final); `pagado` es `false` para movimientos sin ese dato.
 - `PUT /api/months/:year/:month` crea/edita `{ title, entries, sections }` del usuario autenticado sin alterar sus pagos.
+  Cada movimiento admite `pagado` como booleano; si se omite al enviar un movimiento, se trata como `false`. El estado no modifica los totales del ciclo de nómina.
 - `POST /api/months/:year/:month/paychecks` crea `{ amount, payday }`; `PUT` y `DELETE` en `/paychecks/:paycheckId` editan/eliminan exclusivamente un pago propio. Las respuestas devuelven el mes con resúmenes renovados.
 - `GET /api/months/supporting` devuelve útiles, pagos anuales, tarjetas, planes y template del usuario.
 - `POST /api/months/supporting/:section` agrega una fila a `paymentPlans`, `annualPayments` o `cardControl`; recibe `{ concept, amount?, date?, details? }`.

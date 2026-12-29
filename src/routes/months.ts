@@ -59,6 +59,9 @@ function validateRecord(body: unknown): { value?: Record<string, unknown>; messa
         message: 'Cada movimiento requiere concepto, fecha y una cantidad numérica o nula.',
       };
     }
+    if (entry.pagado !== undefined && typeof entry.pagado !== 'boolean') {
+      return { message: 'pagado debe ser un valor booleano.' };
+    }
   }
   if (value.sections !== undefined) {
     if (!value.sections || typeof value.sections !== 'object') {
@@ -121,12 +124,20 @@ function validatePaycheck(
 }
 
 function summarizeRecord(
-  record: PayrollRecord & Record<string, unknown>,
+  record: PayrollRecord &
+    Record<string, unknown> & { entries: { fecha: string; pagado?: boolean }[] },
   records: PayrollRecord[],
 ) {
   const paychecks = calculatePayrollSummaries(record, records);
   return {
     ...record,
+    entries: record.entries
+      .map((entry) => ({ ...entry, pagado: entry.pagado === true }))
+      .sort((a, b) => {
+        const dateA = isIsoCalendarDate(a.fecha) ? a.fecha : '\uffff';
+        const dateB = isIsoCalendarDate(b.fecha) ? b.fecha : '\uffff';
+        return dateA < dateB ? -1 : dateA > dateB ? 1 : 0;
+      }),
     paychecks,
   };
 }
