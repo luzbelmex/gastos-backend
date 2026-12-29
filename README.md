@@ -1,63 +1,37 @@
 # gastos-backend
 
-Backend para una plataforma personal de control de gastos mensuales.
+API Express/TypeScript/Mongoose para registros de gastos por usuario.
 
-## Tecnologías
+## Requisitos e instalación
 
-- Node.js
-- TypeScript
-- Express
-- MongoDB
-- Mongoose
-- bcrypt
-- CORS
-- x-api-key (cabecera de autenticación)
-- Prettier
-
-## Requisitos
-
-- Node.js 26.x (la versión verificada está en `.nvmrc`)
-- npm incluido con Node.js
-- MongoDB local o una instancia remota
-
-## Instalación
+Usa **Node.js 26.x**, el npm incluido con Node.js y una instancia de MongoDB.
+Con `nvm`, instala y activa la versión verificada de `.nvmrc`:
 
 ```bash
 nvm install
 nvm use
 npm ci
-cp .env.example .env
 ```
 
-## Variables de entorno
-
-```env
-PORT=3000
-NODE_ENV=development
-MONGODB_URI=mongodb://127.0.0.1:27017/gastos
-API_KEY=change_me
-CORS_ORIGIN=http://localhost:5173
-```
+Configura `.env` a partir de `.env.example` (`MONGODB_URI`, `API_KEY`, `JWT_SECRET`, `CORS_ORIGIN`) y ejecuta `npm run dev`.
 
 ## Scripts
 
-```bash
-npm run dev
-npm run build
-npm run start
-npm run format
-npm run check
-```
+- `npm run dev`, `npm run build`, `npm run start`, `npm run check`, `npm run format`
 
-## Endpoints iniciales
+La captura normal se realiza desde el frontend: crea meses vacíos, agrega movimientos y registra pagos o tarjetas. El script histórico de migración de libros se conserva únicamente para compatibilidad y no es parte del flujo recomendado.
 
-- `GET /` - respuesta base de la API
-- `GET /health` - estado del backend
+## API
 
-La API exige la cabecera `x-api-key` en cada request para las rutas protegidas.
+`/api/auth/*` no requiere API key: `POST /register`, `POST /login`, `GET /me` (Bearer JWT). Todo lo siguiente requiere `x-api-key` y Bearer JWT:
 
-## Desarrollo
+- `GET /api/months` lista los meses del usuario.
+- `POST /api/months` crea un mes vacío con `{ year, month }`.
+- `GET /api/months/:year/:month` obtiene un mes (`month` es un slug español en minúsculas) e incluye un resumen de nómina calculado en tiempo de consulta.
+- `PUT /api/months/:year/:month` crea/edita `{ title, entries, sections }` del usuario autenticado sin alterar sus pagos.
+- `POST /api/months/:year/:month/paychecks` crea `{ amount, payday }`; `PUT` y `DELETE` en `/paychecks/:paycheckId` editan/eliminan exclusivamente un pago propio. Las respuestas devuelven el mes con resúmenes renovados.
+- `GET /api/months/supporting` devuelve útiles, pagos anuales, tarjetas, planes y template del usuario.
+- `POST /api/months/supporting/:section` agrega una fila a `paymentPlans`, `annualPayments` o `cardControl`; recibe `{ concept, amount?, date?, details? }`.
+- `GET /api/health` verifica el servicio.
 
-- El proyecto utiliza TypeScript con compilación a `dist`.
-- La conexión con MongoDB se inicializa al iniciar el servidor.
-- El código está preparado para que se agregue la lógica de usuarios y gastos en etapas posteriores.
+La captura normal es manual y usa fechas ISO `AAAA-MM-DD`. Cada mes puede tener múltiples pagos de nómina, por ejemplo cada 14 días; cada pago tiene ID persistido, importe no negativo y fecha del propio mes. Un ciclo suma movimientos desde su pago inclusive hasta el día anterior al siguiente pago global del usuario, o hasta fin del mes del pago si no existe siguiente pago. Los totales de `sections` son metadatos manuales. Los campos heredados `salary`/`payday` se preservan y, si el arreglo `paychecks` está vacío, se exponen como un pago derivado válido durante la transición.
