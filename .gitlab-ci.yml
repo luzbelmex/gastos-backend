@@ -1,0 +1,13 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  tags: [raspberry]
+  resource_group: produccion    # evita dos despliegues a la vez
+  variables:
+    GIT_STRATEGY: none          # el script ya descarga el código
+  script:
+    - sudo -u apps -H /usr/local/bin/deploy-gastos.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
