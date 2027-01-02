@@ -2,6 +2,8 @@
 
 API Express/TypeScript/Mongoose para registros de gastos por usuario.
 
+El código de este repositorio se distribuye bajo la [licencia MIT](LICENSE).
+
 ## Requisitos e instalación
 
 Usa **Node.js 26.x**, el npm incluido con Node.js y una instancia de MongoDB.
